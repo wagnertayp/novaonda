@@ -802,6 +802,71 @@ def test_credentials():
             'message': 'Erro ao configurar credenciais MEDIUS PAG'
         }), 500
 
+@app.route('/heroku-debug')
+def heroku_debug():
+    """Endpoint específico para debug no Heroku"""
+    try:
+        import platform
+        import sys
+        
+        debug_info = {
+            'python_version': sys.version,
+            'platform': platform.platform(),
+            'environment_vars': {
+                'PORT': os.environ.get('PORT', 'not_set'),
+                'FLASK_DEBUG': os.environ.get('FLASK_DEBUG', 'not_set'),
+                'MEDIUS_PAG_SECRET_KEY': '***configured***' if os.environ.get('MEDIUS_PAG_SECRET_KEY') else 'not_set',
+                'MEDIUS_PAG_COMPANY_ID': '***configured***' if os.environ.get('MEDIUS_PAG_COMPANY_ID') else 'not_set',
+                'SESSION_SECRET': '***configured***' if os.environ.get('SESSION_SECRET') else 'not_set'
+            },
+            'heroku_detected': bool(os.environ.get('DYNO')),
+            'working_directory': os.getcwd(),
+            'python_path': sys.path[:3]  # Primeiros 3 paths
+        }
+        
+        # Teste de conectividade com APIs externas
+        connectivity_tests = {}
+        
+        # Testar conectividade MEDIUS PAG
+        try:
+            response = requests.get('https://api.mediuspag.com/', timeout=10)
+            connectivity_tests['medius_pag'] = {
+                'status': 'ok' if response.status_code in [200, 404] else f'error_{response.status_code}',
+                'response_time': response.elapsed.total_seconds()
+            }
+        except Exception as e:
+            connectivity_tests['medius_pag'] = {
+                'status': 'error',
+                'error': str(e)
+            }
+        
+        # Testar conectividade Pushcut
+        try:
+            response = requests.get('https://api.pushcut.io/', timeout=10)
+            connectivity_tests['pushcut'] = {
+                'status': 'ok' if response.status_code in [200, 404] else f'error_{response.status_code}',
+                'response_time': response.elapsed.total_seconds()
+            }
+        except Exception as e:
+            connectivity_tests['pushcut'] = {
+                'status': 'error',
+                'error': str(e)
+            }
+        
+        return jsonify({
+            'success': True,
+            'debug_info': debug_info,
+            'connectivity_tests': connectivity_tests,
+            'message': 'Debug info coletada com sucesso'
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'message': 'Erro ao coletar debug info'
+        }), 500
+
 @app.route('/force-add-transaction/<transaction_id>')
 def force_add_transaction(transaction_id):
     """Endpoint para forçar adição de transação paga (debug)"""
