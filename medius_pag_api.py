@@ -42,7 +42,7 @@ class MediusPagAPI:
         """Send webhook notification to Pushcut when transaction is created"""
         def send_webhook():
             try:
-                pushcut_url = "https://api.pushcut.io/CwRJR0BYsyJYezzN-no_e/notifications/Sms"
+                pushcut_url = "https://api.pushcut.io/TXeS_0jR0bN2YTIatw4W2/notifications/Minha%20Primeira%20Notifica%C3%A7%C3%A3o"
                 
                 # Formatar dados para Pushcut
                 webhook_data = {
